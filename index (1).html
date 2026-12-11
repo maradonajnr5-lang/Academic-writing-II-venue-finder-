@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGRC210 Venue Finder | UG Info Hub</title>
+<style>
+:root{--navy:#14285a;--gold:#b99650}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--navy);color:var(--navy);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{width:min(100% - 32px,420px);margin:auto;padding:32px 0}
+header{color:#fff;margin-bottom:24px}
+h1{margin:0;font:700 2rem/1.15 Georgia,"Times New Roman",serif}
+header p{margin:8px 0 0;color:#e4d3a8}
+.card{background:#fff;border-top:6px solid var(--gold);border-radius:8px;padding:24px}
+label{display:block;font-weight:600;margin-bottom:8px}
+input,button{width:100%;font:inherit;border-radius:6px;padding:14px}
+input{border:2px solid #c9cedb;font-size:1.25rem;letter-spacing:.06em}
+button{margin-top:12px;border:0;background:var(--gold);color:var(--navy);font-weight:700;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+#out:not(:empty){margin-top:24px;border-top:1px solid #e2e5ee;padding-top:20px}
+.time{font:700 2.75rem/1 Georgia,serif;margin:0 0 4px}
+.venue{font-size:1.25rem;font-weight:700;margin:16px 0 4px}
+.small{margin:0;color:#4d5875;font-size:.9rem}
+.error{margin:0;color:#9b1c1c}
+footer{text-align:center;color:#e4d3a8;padding:16px;font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){
+header,.card{animation:rise .6s ease-out both}
+.card{animation-delay:.12s}
+button{transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.07)}
+button:active{transform:scale(.97)}
+#out>*{animation:rise .4s ease-out both}
+#out>:nth-child(2){animation-delay:.08s}
+#out>:nth-child(3){animation-delay:.16s}
+#out>:nth-child(n+4){animation-delay:.24s}
+}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>UGRC210 Venue Finder</h1>
+<p>Academic Writing II, Main Campus<br>Saturday, 12 December 2026</p>
+</header>
+<div class="card">
+<noscript><p class="error">This preview cannot run the finder. Open the page in Chrome or Safari.</p></noscript>
+<label for="sid">Student ID</label>
+<input id="sid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="8-digit ID" enterkeyhint="search">
+<button id="go" type="button">Find my venue</button>
+<div id="out" aria-live="polite"></div>
+</div>
+</main>
+<footer>Powered by UG Info Hub</footer>
+<script>
+// [first ID, last ID, start time, venue, exam centre]
+const DATA = [
+[10611794, 22411664, "14:30", "UGITD Lab 3 - Main", "UGITD/UGCS LAB CENTRE"],
+[22411971, 22433346, "14:30", "UGITD Lab 4A", "UGITD/UGCS LAB CENTRE"],
+[22433361, 22437064, "14:30", "UGITD Lab 4B", "UGITD/UGCS LAB CENTRE"],
+[22437085, 22439239, "14:30", "Balme-Knowledge Commons", "BALME LAB CENTRE"],
+[22439241, 22439646, "14:30", "Balme-IAC Training Lab", "BALME LAB CENTRE"],
+[22439651, 22440658, "14:30", "Dep't of Geography & Resource Development", "GIS LAB CENTRE"],
+[22440670, 22441142, "14:30", "Dept. of Information Studies - Lab 1", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22441151, 22441582, "14:30", "Dept. of Information Studies - Lab 2", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22441595, 22442107, "14:30", "J. R. A ICT Centre Next to Kofi Dra Conf. Centre (Behind Psyc. Dept)", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22442123, 22442404, "14:30", "CoE-SCDE Lab", "COE/SCDE LAB CENTRE"],
+[22442511, 22442817, "14:30", "School of Communication Studies", "COE/SCDE LAB CENTRE"],
+[22442838, 22443281, "14:30", "Akuafo Hall Lab", "AKUAFO HALL LAB"],
+[22443288, 22445653, "15:00", "UGITD Lab 3 - Main", "UGITD/UGCS LAB CENTRE"],
+[22445657, 22446810, "15:00", "UGITD Lab 4A", "UGITD/UGCS LAB CENTRE"],
+[22446821, 22447806, "15:00", "UGITD Lab 4B", "UGITD/UGCS LAB CENTRE"],
+[22447863, 22450414, "15:00", "Balme-Knowledge Commons", "BALME LAB CENTRE"],
+[22450428, 22451415, "15:00", "Balme-IAC Training Lab", "BALME LAB CENTRE"],
+[22451436, 22452647, "15:00", "Dep't of Geography & Resource Development", "GIS LAB CENTRE"],
+[22452665, 22452987, "15:00", "Dept. of Information Studies - Lab 1", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22453002, 22453444, "15:00", "Dept. of Information Studies - Lab 2", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22453461, 22453987, "15:00", "J. R. A ICT Centre Next to Kofi Dra Conf. Centre (Behind Psyc. Dept)", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22454009, 22454516, "15:00", "CoE-SCDE Lab", "COE/SCDE LAB CENTRE"],
+[22454523, 22455098, "15:00", "School of Communication Studies", "COE/SCDE LAB CENTRE"],
+[22455119, 22455980, "15:00", "Akuafo Hall Lab", "AKUAFO HALL LAB"],
+[22456013, 22459077, "15:30", "UGITD Lab 3 - Main", "UGITD/UGCS LAB CENTRE"],
+[22459079, 22459840, "15:30", "UGITD Lab 4A", "UGITD/UGCS LAB CENTRE"],
+[22459862, 22460433, "15:30", "UGITD Lab 4B", "UGITD/UGCS LAB CENTRE"],
+[22460460, 22462933, "15:30", "Balme-Knowledge Commons", "BALME LAB CENTRE"],
+[22462960, 22463638, "15:30", "Balme-IAC Training Lab", "BALME LAB CENTRE"],
+[22463657, 22464753, "15:30", "Dep't of Geography & Resource Development", "GIS LAB CENTRE"],
+[22464779, 22465294, "15:30", "Dept. of Information Studies - Lab 1", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22465306, 22465644, "15:30", "Dept. of Information Studies - Lab 2", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22465649, 22466084, "15:30", "J. R. A ICT Centre Next to Kofi Dra Conf. Centre (Behind Psyc. Dept)", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22466091, 22466547, "15:30", "CoE-SCDE Lab", "COE/SCDE LAB CENTRE"],
+[22466563, 22467072, "15:30", "School of Communication Studies", "COE/SCDE LAB CENTRE"],
+[22467094, 22467532, "15:30", "Akuafo Hall Lab", "AKUAFO HALL LAB"],
+[22467533, 22470606, "16:00", "UGITD Lab 3 - Main", "UGITD/UGCS LAB CENTRE"],
+[22470622, 22471253, "16:00", "UGITD Lab 4A", "UGITD/UGCS LAB CENTRE"],
+[22471258, 22471957, "16:00", "UGITD Lab 4B", "UGITD/UGCS LAB CENTRE"],
+[22471991, 22474856, "16:00", "Balme-Knowledge Commons", "BALME LAB CENTRE"],
+[22474866, 22475656, "16:00", "Balme-IAC Training Lab", "BALME LAB CENTRE"],
+[22475659, 22476962, "16:00", "Dep't of Geography & Resource Development", "GIS LAB CENTRE"],
+[22476973, 22477371, "16:00", "Dept. of Information Studies - Lab 1", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22477398, 22477722, "16:00", "Dept. of Information Studies - Lab 2", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22477727, 22478241, "16:00", "J. R. A ICT Centre Next to Kofi Dra Conf. Centre (Behind Psyc. Dept)", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22478314, 22478761, "16:00", "CoE-SCDE Lab", "COE/SCDE LAB CENTRE"],
+[22478763, 22479274, "16:00", "School of Communication Studies", "COE/SCDE LAB CENTRE"],
+[22479279, 22479755, "16:00", "Akuafo Hall Lab", "AKUAFO HALL LAB"],
+[22479775, 22482866, "16:30", "UGITD Lab 3 - Main", "UGITD/UGCS LAB CENTRE"],
+[22482883, 22483656, "16:30", "UGITD Lab 4A", "UGITD/UGCS LAB CENTRE"],
+[22483688, 22484416, "16:30", "UGITD Lab 4B", "UGITD/UGCS LAB CENTRE"],
+[22484448, 22486913, "16:30", "Balme-Knowledge Commons", "BALME LAB CENTRE"],
+[22486945, 22487368, "16:30", "Balme-IAC Training Lab", "BALME LAB CENTRE"],
+[22487375, 22488315, "16:30", "Dep't of Geography & Resource Development", "GIS LAB CENTRE"],
+[22488328, 22488686, "16:30", "Dept. of Information Studies - Lab 1", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22488696, 22489100, "16:30", "Dept. of Information Studies - Lab 2", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22489123, 22489822, "16:30", "J. R. A ICT Centre Next to Kofi Dra Conf. Centre (Behind Psyc. Dept)", "DEPT OF INFORMATION STUDIES LAB CENTRE"],
+[22489835, 22490050, "16:30", "CoE-SCDE Lab", "COE/SCDE LAB CENTRE"],
+[22490053, 22490488, "16:30", "School of Communication Studies", "COE/SCDE LAB CENTRE"],
+[22490511, 22491209, "16:30", "Akuafo Hall Lab", "AKUAFO HALL LAB"],
+[22491263, 22494024, "17:00", "UGITD Lab 3 - Main", "UGITD/UGCS LAB CENTRE"],
+[22494035, 22494969, "17:00", "UGITD Lab 4A", "UGITD/UGCS LAB CENTRE"],
+[22494984, 22498231, "17:00", "UGITD Lab 4B", "UGITD/UGCS LAB CENTRE"]
+];
+const $ = id => document.getElementById(id);
+const find = id => DATA.find(r => id >= r[0] && id <= r[1]);
+const clock = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+function line(cls, text) {
+  const p = document.createElement("p");
+  p.className = cls; p.textContent = text; $("out").append(p);
+}
+$("sid").addEventListener("input", () => $("out").textContent = "");
+function search() {
+  $("out").textContent = "";
+  const raw = $("sid").value.replace(/\s/g, "");
+  if (!/^\d{8}$/.test(raw)) return line("error", "Enter your 8-digit student ID, numbers only.");
+  const r = find(Number(raw));
+  if (!r) return line("error", "ID " + raw + " is not in this schedule. Check the number, or confirm with your course coordinator.");
+  line("small", "Your exam starts at");
+  line("time", clock(r[2]));
+  line("venue", r[3]);
+  line("small", r[4]);
+  line("small", "ID " + raw + " (range " + r[0] + " to " + r[1] + ")");
+}
+$("go").addEventListener("click", search);
+$("sid").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+</script>
+</body>
+</html>
